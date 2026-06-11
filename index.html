@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>喚醒：AI Agent 部門誕生｜Agent Genesis</title>
+<style>
+  :root{
+    --acc:#ffb45c; --teal:#3ad0c0;
+    --panel:rgba(6,14,20,.84); --line:rgba(255,180,92,.32);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#04090e;
+    font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;color:#e8eef0;}
+  #c3d{position:fixed;inset:0;display:block;}
+  .hud{position:fixed;z-index:10;pointer-events:none;}
+  .hud .clickable, .hud button{pointer-events:auto;}
+
+  /* 電影黑邊 */
+  .bar-cine{position:fixed;left:0;right:0;height:0;background:#000;z-index:6;transition:height 1.2s ease;}
+  #cineTop{top:0;} #cineBot{bottom:0;}
+  body.cine #cineTop{height:7vh;} body.cine #cineBot{height:7vh;}
+
+  /* ===== 開場 ===== */
+  #intro{position:fixed;inset:0;z-index:100;background:radial-gradient(ellipse at 50% 42%,#10222e 0%,#04090e 75%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity 1.2s;}
+  #intro.hide{opacity:0;pointer-events:none;}
+  #intro .era{letter-spacing:.55em;color:var(--teal);font-size:13px;}
+  #intro h1{font-size:54px;letter-spacing:.14em;color:#fff4e0;text-shadow:0 0 34px rgba(255,180,92,.5);font-weight:700;}
+  #intro .sub{color:#9fb8b4;font-size:15.5px;letter-spacing:.12em;}
+  #intro .legendRow{display:flex;gap:18px;margin-top:10px;font-size:14px;flex-wrap:wrap;justify-content:center;}
+  #intro .legendRow span i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;}
+  #btnStart{margin-top:22px;padding:13px 54px;font-size:19px;letter-spacing:.35em;text-indent:.35em;color:#1f1206;
+    background:linear-gradient(180deg,#ffcf8a,#e09340);border:1px solid #ffe2b0;border-radius:4px;cursor:pointer;
+    font-family:inherit;box-shadow:0 0 30px rgba(255,180,92,.45);font-weight:700;}
+  #btnStart:hover{filter:brightness(1.08);}
+  #intro .hint{color:#647a76;font-size:12.5px;margin-top:6px;letter-spacing:.05em;max-width:780px;text-align:center;line-height:1.8;}
+
+  /* ===== 標題列 ===== */
+  #topbar{top:7vh;left:0;right:0;display:flex;justify-content:center;padding-top:10px;z-index:11;}
+  #topbar .inner{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 30px;text-align:center;backdrop-filter:blur(4px);}
+  #topbar .t1{font-size:12px;color:var(--teal);letter-spacing:.42em;text-indent:.42em;}
+  #topbar .t2{font-size:22px;letter-spacing:.1em;margin-top:1px;font-weight:700;color:#ffe9cf;}
+  #topbar .t3{font-size:12.5px;color:#8fa8a4;margin-top:2px;letter-spacing:.14em;}
+
+  /* ===== 左側事件卡 ===== */
+  #eventCard{left:16px;top:calc(7vh + 92px);width:340px;max-width:38vw;background:var(--panel);border:1px solid var(--line);
+    border-left:4px solid var(--acc);border-radius:6px;padding:14px 16px;backdrop-filter:blur(4px);
+    transform:translateX(-110%);transition:transform .7s cubic-bezier(.2,.8,.2,1);}
+  #eventCard.show{transform:translateX(0);}
+  #eventCard .date{font-size:12.5px;color:var(--acc);letter-spacing:.25em;}
+  #eventCard h2{font-size:20px;margin:3px 0 8px;letter-spacing:.06em;}
+  #eventCard .desc{font-size:13.5px;line-height:1.8;color:#d5e4e0;}
+  #eventCard .tags{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px;}
+  #eventCard .tag{font-size:11.5px;padding:2px 9px;border-radius:10px;border:1px solid rgba(255,255,255,.25);color:#bcd4ce;}
+
+  /* ===== 右側部門陣容 ===== */
+  #teamPanel{right:16px;top:calc(7vh + 92px);width:248px;background:var(--panel);border:1px solid var(--line);
+    border-radius:6px;padding:12px 14px;backdrop-filter:blur(4px);}
+  #teamPanel .tTitle{font-size:13px;color:var(--acc);letter-spacing:.3em;margin-bottom:8px;}
+  .agRow{display:flex;align-items:center;gap:9px;padding:6px 4px;border-radius:5px;transition:background .5s;}
+  .agRow.on{background:rgba(255,255,255,.06);}
+  .agDot{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor;opacity:.25;transition:opacity .8s;}
+  .agRow.on .agDot{opacity:1;}
+  .agName{font-size:13.5px;font-weight:700;color:#9fb0ac;transition:color .8s;}
+  .agRow.on .agName{color:#fff;}
+  .agDuty{font-size:10.5px;color:#6d8480;}
+  .agStat{margin-left:auto;font-size:11px;color:#5d726e;}
+  .agRow.on .agStat{color:#7ae8c8;}
+  #covWrap{margin-top:10px;}
+  #covWrap .covLb{display:flex;justify-content:space-between;font-size:11.5px;color:#9fb8b4;margin-bottom:4px;}
+  #covBarW{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;}
+  #covBar{height:100%;width:0;background:linear-gradient(90deg,#3ad0c0,#ffb45c);border-radius:4px;transition:width 1.6s cubic-bezier(.3,.8,.3,1);}
+
+  /* ===== 上線橫幅 ===== */
+  #stratBanner{left:50%;top:36%;transform:translate(-50%,-50%) scale(.4);opacity:0;text-align:center;z-index:40;}
+  #stratBanner.play{animation:stratIn 4.4s ease forwards;}
+  @keyframes stratIn{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.4);}
+    12%{opacity:1;transform:translate(-50%,-50%) scale(1.06);}
+    20%{transform:translate(-50%,-50%) scale(1);}
+    80%{opacity:1;}
+    100%{opacity:0;transform:translate(-50%,-50%) scale(1.04);}
+  }
+  #stratBanner .sTop{font-size:13.5px;color:#d8efe9;letter-spacing:.8em;text-indent:.8em;}
+  #stratBanner .sMain{font-size:50px;font-weight:700;letter-spacing:.14em;color:var(--acc);
+    text-shadow:0 0 28px currentColor;}
+  #stratBanner .sSub{font-size:14px;color:#cfe2dc;letter-spacing:.18em;margin-top:4px;}
+
+  #newsFlash{left:50%;bottom:calc(7vh + 128px);transform:translateX(-50%);background:rgba(20,60,54,.88);border:1px solid #7ae8c8;
+    padding:7px 26px;border-radius:4px;font-size:15px;letter-spacing:.08em;opacity:0;transition:opacity .5s;z-index:30;}
+  #newsFlash.show{opacity:1;}
+
+  /* ===== 時間軸 ===== */
+  #timeline{left:0;right:0;bottom:0;padding:10px 18px calc(7vh + 6px);background:linear-gradient(0deg,rgba(4,9,14,.95) 60%,transparent);z-index:11;}
+  body:not(.cine) #timeline{padding-bottom:12px;}
+  #tlPhases{display:flex;gap:4px;max-width:1060px;margin:0 auto;}
+  .ph{flex:1;cursor:pointer;text-align:center;padding:5px 2px 7px;border-radius:5px;position:relative;transition:background .3s;}
+  .ph:hover{background:rgba(255,180,92,.1);}
+  .ph .dot{width:11px;height:11px;border-radius:50%;background:#3a3228;margin:0 auto 4px;border:2px solid #5d5240;transition:all .3s;}
+  .ph.done .dot{background:#8a6c3e;border-color:#a8854c;}
+  .ph.active .dot{background:var(--acc);border-color:#ffe9cf;box-shadow:0 0 12px var(--acc);}
+  .ph .pname{font-size:12px;color:#8a9c98;letter-spacing:.02em;white-space:nowrap;}
+  .ph.active .pname{color:var(--acc);font-weight:700;}
+  .ph .bar{position:absolute;left:8%;right:8%;bottom:1px;height:3px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;}
+  .ph .bar i{display:block;height:100%;width:0;background:var(--acc);}
+  #tlCtrl{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;}
+  #tlCtrl button{background:var(--panel);border:1px solid var(--line);color:#e8eef0;border-radius:5px;
+    padding:6px 14px;font-size:14px;cursor:pointer;font-family:inherit;}
+  #tlCtrl button:hover{border-color:var(--acc);color:var(--acc);}
+  #tlCtrl button.on{background:rgba(255,180,92,.15);border-color:var(--acc);color:var(--acc);}
+  #tlCtrl .sep{color:#4a443a;}
+
+  #legend{left:16px;bottom:calc(7vh + 122px);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font-size:12px;}
+  #legend div{display:flex;align-items:center;gap:7px;margin:2px 0;}
+  #legend i{width:11px;height:11px;border-radius:50%;display:inline-block;}
+  #ctrlHint{right:16px;bottom:calc(7vh + 122px);font-size:11.5px;color:#647a76;text-align:right;line-height:1.7;}
+
+  #toast{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--acc);border-radius:5px;
+    padding:8px 12px;font-size:12.5px;max-width:260px;opacity:0;transition:opacity .3s;pointer-events:none;line-height:1.6;}
+  #toast.show{opacity:1;}
+  #toast b{color:var(--acc);}
+
+  #errBox{position:fixed;inset:30% 20%;z-index:200;background:#2a0f0f;border:1px solid #e04848;border-radius:8px;
+    padding:24px;display:none;font-size:14px;line-height:1.8;}
+  @media (max-width:900px){
+    #teamPanel{width:200px;transform:scale(.85);transform-origin:top right;}
+    #eventCard{width:280px;}
+    #intro h1{font-size:34px;}
+    .ph .pname{font-size:9.5px;}
+  }
+</style>
+</head>
+<body>
+<canvas id="c3d"></canvas>
+<div class="bar-cine" id="cineTop"></div>
+<div class="bar-cine" id="cineBot"></div>
+
+<div id="intro">
+  <div class="era">AGENT GENESIS ‧ 一個人的部門革命</div>
+  <h1>喚醒：AI Agent 部門誕生</h1>
+  <div class="sub">深夜的辦公室裡，他把五位 AI 同事，一個一個喚醒</div>
+  <div class="legendRow">
+    <span><i style="background:#4aa8ff"></i>倉管 Agent</span>
+    <span><i style="background:#ff9a3c"></i>採購 Agent</span>
+    <span><i style="background:#4ade7a"></i>生管 Agent</span>
+    <span><i style="background:#c070ff"></i>品管 Agent</span>
+    <span><i style="background:#ffd35c"></i>主管 Agent</span>
+  </div>
+  <button id="btnStart">開 始 播 放</button>
+  <div class="hint">滑鼠拖曳旋轉視角｜滾輪縮放｜右鍵平移｜點擊 AI 同事與場景物件可查看說明｜下方時間軸可跳轉<br>🎵 含合成配樂與中文旁白，可用「音樂」「旁白」鈕開關</div>
+</div>
+
+<div class="hud" id="topbar">
+  <div class="inner">
+    <div class="t1">AGENT GENESIS</div>
+    <div class="t2" id="phaseTitle">深夜獨白</div>
+    <div class="t3" id="phaseDate">23:47</div>
+  </div>
+</div>
+
+<div class="hud" id="eventCard">
+  <div class="date" id="evDate"></div>
+  <h2 id="evTitle"></h2>
+  <div class="desc" id="evDesc"></div>
+  <div class="tags" id="evTags"></div>
+</div>
+
+<div class="hud" id="teamPanel">
+  <div class="tTitle">部 門 陣 容</div>
+  <div id="agRows"></div>
+  <div id="covWrap">
+    <div class="covLb"><span>日常作業自動化覆蓋率</span><span id="covNum">0%</span></div>
+    <div id="covBarW"><div id="covBar"></div></div>
+  </div>
+</div>
+
+<div class="hud" id="stratBanner">
+  <div class="sTop">A G E N T ‧ 上 線</div>
+  <div class="sMain" id="stratName">倉管 Agent</div>
+  <div class="sSub" id="stratSub"></div>
+</div>
+
+<div class="hud" id="newsFlash"></div>
+
+<div class="hud" id="legend">
+  <div><i style="background:#4aa8ff"></i>倉管（藍）</div>
+  <div><i style="background:#ff9a3c"></i>採購（橘）</div>
+  <div><i style="background:#4ade7a"></i>生管（綠）</div>
+  <div><i style="background:#c070ff"></i>品管（紫）</div>
+  <div><i style="background:#ffd35c"></i>主管（金）</div>
+</div>
+<div class="hud" id="ctrlHint">拖曳：旋轉視角｜滾輪：縮放｜右鍵：平移<br>點擊單位：查看說明｜時間軸：跳轉章節</div>
+
+<div class="hud" id="timeline">
+  <div id="tlPhases"></div>
+  <div id="tlCtrl">
+    <button id="btnPrev">⏮ 上一幕</button>
+    <button id="btnPlay">⏸ 暫停</button>
+    <button id="btnNext">下一幕 ⏭</button>
+    <span class="sep">｜</span>
+    <button id="btnSpeed">速度 ×1</button>
+    <span class="sep">｜</span>
+    <button id="btnCam" class="on">🎥 電影運鏡</button>
+    <button id="btnMute">🔊 音樂</button>
+    <button id="btnNarr" class="on">🗣 旁白</button>
+    <button id="btnReplay">↻ 重播</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="errBox"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+'use strict';
+function fatal(msg){var b=document.getElementById('errBox');b.style.display='block';b.innerHTML='<b>載入失敗</b><br>'+msg;}
+if(typeof THREE==='undefined'){fatal('Three.js 函式庫載入失敗，請檢查網路連線後重新整理。');}
+else{
+try{
+/* ============================================================
+   喚醒：AI Agent 部門誕生
+   深夜辦公室 → 五位 AI 同事甦醒 → 牆壁消融 → 倉庫接管 → 黎明
+   ============================================================ */
+const smooth01=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const DEG=Math.PI/180;
+
+// ---------- 渲染 ----------
+const canvas=document.getElementById('c3d');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x07141c);
+scene.fog=new THREE.FogExp2(0x07141c,0.0048);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,0.5,1500);
+camera.position.set(10,6,70);
+const controls=new THREE.OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.dampingFactor=0.07;
+controls.maxPolarAngle=Math.PI*0.495;controls.minDistance=4;controls.maxDistance=420;
+controls.target.set(0,8,10);
+
+// ---------- 燈光（teal & orange） ----------
+const hemi=new THREE.HemisphereLight(0x3a5868,0x101820,0.7);scene.add(hemi);
+const monLight=new THREE.PointLight(0x9fd8ff,2.0,70,2);   // 螢幕冷光
+monLight.position.set(0,10,42);scene.add(monLight);
+const dawnSun=new THREE.DirectionalLight(0xffc890,0);     // 黎明暖光
+dawnSun.position.set(60,120,-200);scene.add(dawnSun);
+const goldLight=new THREE.PointLight(0xffd35c,0,80,2);    // 主管金光
+goldLight.position.set(0,12,13);scene.add(goldLight);
+
+// ---------- 地板 ----------
+(function(){
+  const g=new THREE.PlaneGeometry(400,900,1,1);
+  g.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0x16242e}));
+  m.position.z=-250;scene.add(m);
+})();
+// 中央走道發光帶（倉庫啟動後亮起）
+const aisleStrips=[];
+[-9,9].forEach(x=>{
+  const m=new THREE.Mesh(new THREE.BoxGeometry(0.8,0.12,380),
+    new THREE.MeshBasicMaterial({color:0x0a2a30,transparent:true,opacity:0.9}));
+  m.position.set(x,0.06,-185);scene.add(m);aisleStrips.push(m);
+});
+
+// ============================================================
+//  深夜辦公室
+// ============================================================
+const office=new THREE.Group();scene.add(office);
+const clickSites=[];
+function siteInfo(obj,title,desc){obj.userData.site={label:title,desc};clickSites.push(obj);}
+function box(w,h,d,color,emissive){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
+    new THREE.MeshLambertMaterial({color,emissive:emissive||0x000000}));
+  return m;
+}
+// 辦公桌
+(function(){
+  const g=new THREE.Group();
+  const top=box(16,0.7,7,0x4a3a2c);top.position.y=6;g.add(top);
+  [[-7,2.8],[7,2.8],[-7,-2.8],[7,-2.8]].forEach(p=>{
+    const leg=box(0.6,6,0.6,0x2c2018);leg.position.set(p[0],3,p[1]);g.add(leg);
+  });
+  // 三台螢幕
+  for(let i=-1;i<=1;i++){
+    const mon=new THREE.Group();
+    const sc=new THREE.Mesh(new THREE.PlaneGeometry(4.6,2.8),
+      new THREE.MeshBasicMaterial({color:0xbfe8ff}));
+    sc.position.y=2.2;mon.add(sc);
+    const bd=box(4.9,3.1,0.25,0x0a0e12);bd.position.set(0,2.2,-0.15);mon.add(bd);
+    const st=box(0.5,1.6,0.5,0x1a2026);st.position.y=0.8;mon.add(st);
+    mon.position.set(i*5.4,6.35,-1.6);
+    mon.rotation.y=-i*0.3+Math.PI;   // 面向使用者(+z)
+    g.add(mon);
+  }
+  // 咖啡杯與紙張
+  const cup=new THREE.Mesh(new THREE.CylinderGeometry(0.45,0.38,0.9,10),new THREE.MeshLambertMaterial({color:0xd8d0c0}));
+  cup.position.set(5.5,6.85,1.8);g.add(cup);
+  for(let i=0;i<4;i++){
+    const pp=box(1.6,0.04,2.2,0xd8dce0);
+    pp.position.set(rand(-6,3),6.4+i*0.045,rand(0.5,2.4));pp.rotation.y=rand(-0.4,0.4);g.add(pp);
+  }
+  siteInfo(g,'他的辦公桌','三台螢幕、喝到一半的咖啡、寫滿的筆記——一個人的供應鏈指揮所。');
+  g.position.set(0,0,40);
+  office.add(g);
+})();
+// 主管（背對鏡頭的剪影）＋指揮的手
+let armMesh;
+(function(){
+  const g=new THREE.Group();
+  const mat=new THREE.MeshLambertMaterial({color:0x141a20});
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.9,4.4,10),mat);
+  torso.position.y=5.6;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(1.05,12,10),mat);
+  head.position.y=8.7;g.add(head);
+  // 左手垂放
+  const armL=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.35,3.4,8),mat);
+  armL.position.set(-1.9,5.6,0);armL.rotation.z=0.25;g.add(armL);
+  // 右手（指揮家手勢，可舉起）
+  armMesh=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.35,3.6,8),mat);
+  armMesh.geometry.translate(0,1.8,0);
+  armMesh.position.set(1.9,6.8,0);
+  armMesh.rotation.z=-2.4; // 垂下
+  g.add(armMesh);
+  // 椅背
+  const chair=box(3.4,4.6,0.5,0x1c242c);chair.position.set(0,4.4,2.2);g.add(chair);
+  siteInfo(g,'供應鏈管理者','背對鏡頭的築夢者。今晚，他要為自己打造一支不會疲倦的團隊。');
+  g.position.set(0,0,46.5);
+  office.add(g);
+})();
+// 便利貼牆（左側）
+(function(){
+  const g=new THREE.Group();
+  const wallPanel=new THREE.Mesh(new THREE.PlaneGeometry(34,13),
+    new THREE.MeshLambertMaterial({color:0x222e36,side:THREE.DoubleSide}));
+  wallPanel.position.set(0,9,0);g.add(wallPanel);
+  const cols=[0xffd35c,0xff9a8a,0x8ae8c0,0x9fc8ff,0xe8b0ff,0xfff0a0];
+  for(let i=0;i<64;i++){
+    const n=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),
+      new THREE.MeshBasicMaterial({color:cols[Math.floor(Math.random()*cols.length)],side:THREE.DoubleSide}));
+    n.position.set(rand(-15,15),rand(4.5,13),0.06);
+    n.rotation.z=rand(-0.15,0.15);
+    g.add(n);
+  }
+  siteInfo(g,'便利貼牆','數不清的待辦與流程筆記——AI 部門上線前，一切靠人腦記憶。');
+  g.position.set(-24.5,0,38);g.rotation.y=Math.PI/2;
+  office.add(g);
+})();
+// 辦公室牆面（會消融）
+const wallMats=[];
+function wall(w,h,x,y,z,ry){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+    new THREE.MeshLambertMaterial({color:0x1c2832,transparent:true,opacity:1,side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=ry||0;
+  office.add(m);wallMats.push(m.material);
+  return m;
+}
+wall(50,22,0,11,12,0);          // 前牆（朝倉庫）
+wall(60,22,-25,11,42,Math.PI/2); // 左牆
+wall(60,22,25,11,42,Math.PI/2);  // 右牆
+wall(50,22,0,11,72,0);           // 後牆
+
+// ============================================================
+//  巨大倉庫（牆後世界）
+// ============================================================
+// 貨架（深色框體 instanced）
+(function(){
+  const geo=new THREE.BoxGeometry(10,1,8);
+  const mat=new THREE.MeshLambertMaterial({color:0x1e3040});
+  const rows=[-64,-48,-32,-16,16,32,48,64];
+  const list=[];
+  rows.forEach(x=>{
+    for(let z=-24;z>-400;z-=26){
+      const hN=3+Math.floor(Math.random()*3);
+      for(let level=0;level<hN;level++)list.push([x,2+level*5.5,z]);
+      // 立柱
+    }
+  });
+  const inst=new THREE.InstancedMesh(geo,mat,list.length);
+  const M=new THREE.Matrix4();
+  list.forEach((p,i)=>{M.makeTranslation(p[0],p[1],p[2]);inst.setMatrixAt(i,M);});
+  inst.userData.site={label:'自動化倉儲貨架',desc:'高聳的貨架延伸到遠方消失點。每一格的庫存，AI 同事都瞭若指掌。'};
+  clickSites.push(inst);
+  scene.add(inst);
+  // 立柱
+  const pgeo=new THREE.BoxGeometry(0.7,18,0.7);
+  const plist=[];
+  rows.forEach(x=>{
+    for(let z=-24;z>-400;z-=26){
+      plist.push([x-4.6,9,z-3.6]);plist.push([x+4.6,9,z-3.6]);
+      plist.push([x-4.6,9,z+3.6]);plist.push([x+4.6,9,z+3.6]);
+    }
+  });
+  const pinst=new THREE.InstancedMesh(pgeo,new THREE.MeshLambertMaterial({color:0x16242e}),plist.length);
+  plist.forEach((p,i)=>{M.makeTranslation(p[0],p[1],p[2]);pinst.setMatrixAt(i,M);});
+  scene.add(pinst);
+})();
+// 發光貨物（喚醒後亮起）
+const goodsMat=new THREE.MeshBasicMaterial({color:0x10262e});
+(function(){
+  const geo=new THREE.BoxGeometry(2.2,2.2,2.2);
+  const list=[];
+  const rows=[-64,-48,-32,-16,16,32,48,64];
+  rows.forEach(x=>{
+    for(let z=-24;z>-400;z-=26){
+      const n=2+Math.floor(Math.random()*4);
+      for(let k=0;k<n;k++)list.push([x+rand(-3.4,3.4),3.6+Math.floor(rand(0,3))*5.5,z+rand(-2.2,2.2)]);
+    }
+  });
+  const inst=new THREE.InstancedMesh(geo,goodsMat,list.length);
+  const M=new THREE.Matrix4();
+  list.forEach((p,i)=>{M.makeTranslation(p[0],p[1],p[2]);inst.setMatrixAt(i,M);});
+  scene.add(inst);
+})();
+// 數據全息圖（網格＋折線，僅圖形無文字）
+const holoPlanes=[];
+(function(){
+  function holoTexture(){
+    const cv=document.createElement('canvas');cv.width=256;cv.height=160;
+    const c=cv.getContext('2d');
+    c.strokeStyle='rgba(58,208,192,0.5)';c.lineWidth=1;
+    for(let x=0;x<=256;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,160);c.stroke();}
+    for(let y=0;y<=160;y+=32){c.beginPath();c.moveTo(0,y);c.lineTo(256,y);c.stroke();}
+    c.strokeStyle='#ffb45c';c.lineWidth=3;c.beginPath();
+    let y=rand(90,130);c.moveTo(0,y);
+    for(let x=24;x<=256;x+=24){y=Math.max(16,Math.min(150,y+rand(-32,26)));c.lineTo(x,y);}
+    c.stroke();
+    c.fillStyle='rgba(58,208,192,0.55)';
+    for(let i=0;i<8;i++){const bh=rand(8,40);c.fillRect(8+i*30,160-bh-4,16,bh);}
+    return new THREE.CanvasTexture(cv);
+  }
+  for(let i=0;i<12;i++){
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(13,8),
+      new THREE.MeshBasicMaterial({map:holoTexture(),transparent:true,opacity:0,
+        side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+    m.position.set(rand(-55,55),rand(10,24),rand(-60,-340));
+    m.rotation.y=rand(-0.6,0.6);
+    m.userData.site={label:'數據全息投影',desc:'庫存水位、出貨曲線、效期分佈——實體倉庫與數位資料在此融合。'};
+    clickSites.push(m);
+    scene.add(m);holoPlanes.push(m);
+  }
+})();
+// 天窗晨光（黎明）
+const skylights=[];
+[[-30,-140],[20,-220],[-10,-300]].forEach(p=>{
+  const cone=new THREE.Mesh(new THREE.CylinderGeometry(4,16,46,16,1,true),
+    new THREE.MeshBasicMaterial({color:0xffd8a0,transparent:true,opacity:0,
+      side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  cone.position.set(p[0],24,p[1]);
+  scene.add(cone);skylights.push(cone);
+});
+
+// ============================================================
+//  五位 AI 同事（全息人形）
+// ============================================================
+const AGENTS=[
+ {key:'wh', n:'倉管 Agent', col:0x4aa8ff, css:'#4aa8ff', duty:'庫存、批號與效期管理', pos:[-16,21], prop:'box',   wake:1},
+ {key:'po', n:'採購 Agent', col:0xff9a3c, css:'#ff9a3c', duty:'補貨下單、交期追蹤',   pos:[-8,16],  prop:'scroll',wake:2},
+ {key:'pc', n:'生管 Agent', col:0x4ade7a, css:'#4ade7a', duty:'產能排程、工單管理',   pos:[8,16],   prop:'gear',  wake:3},
+ {key:'qc', n:'品管 Agent', col:0xc070ff, css:'#c070ff', duty:'檢驗、規格與效期把關', pos:[16,21],  prop:'lens',  wake:4},
+ {key:'mgr',n:'主管 Agent', col:0xffd35c, css:'#ffd35c', duty:'統籌調度、例外決策',   pos:[0,13],   prop:'arms',  wake:5, scale:1.35},
+];
+function makeTextCanvas(lines,opt){
+  opt=opt||{};
+  const fs=opt.fs||40,pad=opt.pad||14;
+  const cv=document.createElement('canvas');
+  const ctx=cv.getContext('2d');
+  ctx.font='700 '+fs+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  let w=0;lines.forEach(l=>w=Math.max(w,ctx.measureText(l).width));
+  cv.width=Math.ceil(w+pad*2);cv.height=fs*1.25*lines.length+pad*2;
+  const c2=cv.getContext('2d');
+  if(opt.bg){c2.fillStyle=opt.bg;
+    c2.beginPath();c2.moveTo(10,0);c2.arcTo(cv.width,0,cv.width,cv.height,10);c2.arcTo(cv.width,cv.height,0,cv.height,10);c2.arcTo(0,cv.height,0,0,10);c2.arcTo(0,0,cv.width,0,10);c2.closePath();c2.fill();}
+  c2.font='700 '+fs+'px "Noto Sans TC","Microsoft JhengHei",sans-serif';
+  c2.textAlign='center';c2.textBaseline='middle';
+  c2.fillStyle=opt.color||'#fff';
+  lines.forEach((l,i)=>c2.fillText(l,cv.width/2,pad+fs*1.25*(i+0.5)));
+  return cv;
+}
+function makeSprite(lines,opt){
+  const cv=makeTextCanvas(lines,opt);
+  const tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));
+  const h=opt&&opt.h||4;
+  sp.scale.set(h*cv.width/cv.height,h,1);
+  sp.renderOrder=999;
+  return sp;
+}
+function holoMat(col,op){
+  return new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,
+    blending:THREE.AdditiveBlending,depthWrite:false});
+}
+AGENTS.forEach(ag=>{
+  const g=new THREE.Group();
+  const s=ag.scale||1;
+  const matBody=holoMat(ag.col,0.5);
+  const matGlow=holoMat(ag.col,0.13);
+  ag.mats=[matBody,matGlow];
+  // 軀幹（長袍）
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(1.1*s,2.2*s,7*s,12),matBody);
+  trunk.position.y=3.5*s;g.add(trunk);
+  const trunkG=new THREE.Mesh(new THREE.CylinderGeometry(1.5*s,2.7*s,7.4*s,12),matGlow);
+  trunkG.position.y=3.5*s;g.add(trunkG);
+  // 頭
+  const head=new THREE.Mesh(new THREE.SphereGeometry(1.0*s,14,12),matBody);
+  head.position.y=8.3*s;g.add(head);
+  const headG=new THREE.Mesh(new THREE.SphereGeometry(1.35*s,14,12),matGlow);
+  headG.position.y=8.3*s;g.add(headG);
+  // 手臂
+  function arm(side,raise){
+    const a=new THREE.Mesh(new THREE.CylinderGeometry(0.32*s,0.26*s,3.6*s,8),matBody);
+    a.geometry.translate(0,-1.8*s,0);
+    a.position.set(side*1.4*s,6.6*s,0);
+    a.rotation.z=side*(raise?2.2:0.5);
+    g.add(a);return a;
+  }
+  const armsUp=(ag.prop==='arms');
+  arm(-1,armsUp);arm(1,armsUp);
+  // 道具
+  if(ag.prop==='box'){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.2,2.2),holoMat(0xbfe2ff,0.8));
+    b.position.set(0,5.6,2.1);g.add(b);ag.propMesh=b;
+  }else if(ag.prop==='scroll'){
+    const sc=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,3.6,10),holoMat(0xffd0a0,0.85));
+    sc.rotation.z=Math.PI/2;sc.position.set(0,5.8,2.1);g.add(sc);ag.propMesh=sc;
+  }else if(ag.prop==='gear'){
+    const gear=new THREE.Mesh(new THREE.TorusGeometry(1.6,0.45,8,8),holoMat(0xb0ffd0,0.85));
+    gear.position.set(0,6.0,2.2);g.add(gear);ag.propMesh=gear;
+  }else if(ag.prop==='lens'){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.22,8,20),holoMat(0xe8c8ff,0.9));
+    ring.position.set(0.8,6.4,2.1);g.add(ring);
+    const stick=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.16,2.2,6),holoMat(0xe8c8ff,0.9));
+    stick.position.set(0.1,5.2,2.1);stick.rotation.z=0.7;g.add(stick);
+    const bottle=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,1.6,10),holoMat(0xd8f0ff,0.7));
+    bottle.position.set(-1.2,5.8,2.1);g.add(bottle);
+    ag.propMesh=ring;
+  }
+  // 腳下光環
+  const ring=new THREE.Mesh(new THREE.RingGeometry(2.2*s,2.8*s,32),holoMat(ag.col,0.5));
+  ring.rotation.x=-Math.PI/2;ring.position.y=0.12;g.add(ring);
+  // 名牌
+  const lb=makeSprite([ag.n],{fs:38,color:'#fff',bg:ag.css+'cc',h:3.4,pad:16});
+  lb.position.y=11.4*s;g.add(lb);
+  g.position.set(ag.pos[0],0,ag.pos[1]);
+  g.visible=false;
+  g.userData.site={label:'🤖 '+ag.n,desc:ag.duty+'。'};
+  clickSites.push(g);
+  scene.add(g);
+  ag.grp=g;
+  ag.matT=0;       // 物化進度 0~1
+  ag.awake=false;
+});
+// 主管的連結光束（連到四位）
+const linkLines=(function(){
+  const geo=new THREE.BufferGeometry();
+  const pos=new Float32Array(4*6);
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const l=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xffd35c,transparent:true,opacity:0,
+    blending:THREE.AdditiveBlending}));
+  l.frustumCulled=false;scene.add(l);
+  return {l,pos,geo};
+})();
+
+// ============================================================
+//  特效：光流、物化光環、資料流
+// ============================================================
+function glowTexture(inner,outer){
+  const cv=document.createElement('canvas');cv.width=cv.height=64;
+  const c=cv.getContext('2d');
+  const g=c.createRadialGradient(32,32,2,32,32,30);
+  g.addColorStop(0,inner);g.addColorStop(1,outer);
+  c.fillStyle=g;c.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(cv);
+}
+const texGlow=glowTexture('rgba(255,255,255,1)','rgba(120,200,255,0)');
+// 光流粒子（螢幕→Agent）
+const STREAMN=240;
+const stGeo=new THREE.BufferGeometry();
+const stPos=new Float32Array(STREAMN*3);
+const stCol=new Float32Array(STREAMN*3);
+stGeo.setAttribute('position',new THREE.BufferAttribute(stPos,3));
+stGeo.setAttribute('color',new THREE.BufferAttribute(stCol,3));
+const stPts=new THREE.Points(stGeo,new THREE.PointsMaterial({size:1.6,map:texGlow,transparent:true,
+  depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,sizeAttenuation:true}));
+stPts.frustumCulled=false;scene.add(stPts);
+const stData=[];
+for(let i=0;i<STREAMN;i++)stData.push({t:2,dur:1,from:new THREE.Vector3(),to:new THREE.Vector3(),live:false});
+let stNext=0;
+const MONPOS=new THREE.Vector3(0,8.5,38.5);
+function spawnStream(target,col){
+  const d=stData[stNext];stNext=(stNext+1)%STREAMN;
+  d.live=true;d.t=0;d.dur=rand(0.9,1.4);
+  d.from.copy(MONPOS).add(new THREE.Vector3(rand(-4,4),rand(-1,1),0));
+  d.to.set(target.x+rand(-1.5,1.5),rand(2,9),target.z+rand(-1.5,1.5));
+  const c=new THREE.Color(col);
+  const i=stData.indexOf(d);
+  stCol[i*3]=c.r;stCol[i*3+1]=c.g;stCol[i*3+2]=c.b;
+}
+const _sv=new THREE.Vector3();
+function updateStreams(dt){
+  for(let i=0;i<STREAMN;i++){
+    const d=stData[i];
+    if(!d.live){stPos[i*3+1]=-999;continue;}
+    d.t+=dt;
+    const t=d.t/d.dur;
+    if(t>=1){d.live=false;stPos[i*3+1]=-999;continue;}
+    _sv.lerpVectors(d.from,d.to,t);
+    _sv.y+=10*4*t*(1-t)*0.4+Math.sin(t*12)*0.4;
+    stPos[i*3]=_sv.x;stPos[i*3+1]=_sv.y;stPos[i*3+2]=_sv.z;
+  }
+  stGeo.attributes.position.needsUpdate=true;
+  stGeo.attributes.color.needsUpdate=true;
+}
+// 物化光環
+const wakeRing=new THREE.Mesh(new THREE.RingGeometry(0.92,1,48),
+  new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+wakeRing.rotation.x=-Math.PI/2;scene.add(wakeRing);
+let wakeRingT=-1;
+function triggerWakeRing(x,z,col){
+  wakeRing.position.set(x,0.15,z);
+  wakeRing.material.color.set(col);
+  wakeRingT=0;
+}
+function updateWakeRing(dt){
+  if(wakeRingT<0)return;
+  wakeRingT+=dt;
+  const t=wakeRingT/2.4;
+  if(t>=1){wakeRing.material.opacity=0;wakeRingT=-1;return;}
+  const s=2+t*60;
+  wakeRing.scale.set(s,s,1);
+  wakeRing.material.opacity=0.8*(1-t);
+}
+// 倉庫資料流（沿走道）
+const FLOWN=300;
+const flGeo=new THREE.BufferGeometry();
+const flPos=new Float32Array(FLOWN*3);
+flGeo.setAttribute('position',new THREE.BufferAttribute(flPos,3));
+const flMat=new THREE.PointsMaterial({size:1.3,map:texGlow,transparent:true,opacity:0,
+  color:0x3ad0c0,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+const flPts=new THREE.Points(flGeo,flMat);
+flPts.frustumCulled=false;scene.add(flPts);
+const flSeed=[];
+for(let i=0;i<FLOWN;i++){
+  flSeed.push({x:[-9,9,-24,24,-40,40][Math.floor(Math.random()*6)]+rand(-1,1),
+    y:rand(2,22),z:rand(-400,10),v:rand(14,30)});
+}
+function updateFlow(dt){
+  if(flMat.opacity<=0.01)return;
+  for(let i=0;i<FLOWN;i++){
+    const s=flSeed[i];
+    s.z-=s.v*dt;
+    if(s.z<-400)s.z=10;
+    flPos[i*3]=s.x;flPos[i*3+1]=s.y+Math.sin(s.z*0.05)*1.2;flPos[i*3+2]=s.z;
+  }
+  flGeo.attributes.position.needsUpdate=true;
+}
+
+// ============================================================
+//  幕資料
+// ============================================================
+const PHASES=[
+{key:0,name:'深夜獨白',title:'深夜的辦公室',date:'23:47',dur:15,
+ desc:'深夜的辦公室只剩下他。三台螢幕的藍白光、喝到一半的咖啡、貼滿側牆的便利貼——每一張都是一件靠人腦記住的事。今晚，他決定做一件不一樣的事：為自己打造一支不會疲倦的團隊。',
+ tags:['深夜 23:47','一個人的供應鏈部門'],cov:0,
+ cam:{pos:[13,15,66],look:[-1,7,33],drift:[-9,-3,-7]},
+ news:'🌙 加班第 14 天——他打開了那個新專案的資料夾'},
+{key:1,name:'倉管甦醒',title:'第一位同事：倉管 Agent',date:'00:31',dur:15,
+ desc:'第一道光流從螢幕湧出，凝聚成半透明的藍色人形——倉管 Agent 甦醒。它捧著發光的箱子：從此每一筆庫存、每一個批號與效期，都有「人」時刻盯著，再也不會漏。',
+ tags:['倉管 Agent','庫存｜批號｜效期'],cov:18,wake:0,
+ cam:{pos:[-20,7,40],look:[-16,6,21],drift:[3,2,-4]},
+ news:'🔵 倉管 Agent 上線：庫存即時盤點中'},
+{key:2,name:'採購上線',title:'第二位同事：採購 Agent',date:'01:18',dur:14,
+ desc:'第二道光是溫暖的橘色。採購 Agent 展開訂單卷軸——盯著每一支品項的水位與交期，該下單的時刻，它永遠不會忘記、也永遠不會拖延。',
+ tags:['採購 Agent','補貨下單｜交期追蹤'],cov:34,wake:1,
+ cam:{pos:[-14,6,32],look:[-8,6,16],drift:[4,2,-3]},
+ news:'🟠 採購 Agent 上線：補貨建議自動生成'},
+{key:3,name:'生管上線',title:'第三位同事：生管 Agent',date:'02:05',dur:14,
+ desc:'第三道光芒是綠色的。生管 Agent 轉動著手中的齒輪——產能、排程、工單，在它手中環環相扣，生產線的每一分鐘都被妥善安排。',
+ tags:['生管 Agent','產能排程｜工單管理'],cov:50,wake:2,
+ cam:{pos:[14,6,32],look:[8,6,16],drift:[-4,2,-3]},
+ news:'🟢 生管 Agent 上線：排程引擎啟動'},
+{key:4,name:'品管上線',title:'第四位同事：品管 Agent',date:'02:52',dur:14,
+ desc:'第四位，是最謹慎的那一個。紫色的品管 Agent 舉起放大鏡，檢視著玻璃瓶——規格、檢驗報告、效期，一個都不放過。品質，是這個部門不可退讓的底線。',
+ tags:['品管 Agent','檢驗｜規格｜效期把關'],cov:66,wake:3,
+ cam:{pos:[20,7,40],look:[16,6,21],drift:[-3,2,-4]},
+ news:'🟣 品管 Agent 上線：檢驗規則全數載入'},
+{key:5,name:'主管統籌',title:'統籌者：主管 Agent',date:'03:40',dur:15,
+ desc:'最後，金色的光芒在四人中央升起。主管 Agent 張開雙臂，光束將四位夥伴連成一體——從此分工有了指揮，例外有了決策者。一支完整的 AI 部門，就此成形。',
+ tags:['主管 Agent','統籌調度｜例外決策'],cov:82,wake:4,
+ cam:{pos:[0,14,60],look:[0,7,15],drift:[0,2,-7]},
+ news:'🟡 主管 Agent 上線：五位同事完成編隊'},
+{key:6,name:'牆壁消融',title:'牆壁消融 ‧ 倉庫顯現',date:'04:25',dur:15,
+ desc:'然後，牆壁開始消融。辦公室的邊界向後退去，一座無限延伸的巨大倉庫在眼前展開——高聳的貨架排向遠方的消失點。這，就是他們要接管的世界。',
+ tags:['場景轉換','實體世界顯現'],cov:88,
+ cam:{pos:[0,26,64],look:[0,9,-60],drift:[0,6,-14]},
+ news:'🏭 接管目標確認：中央倉儲全域'},
+{key:7,name:'數據融合',title:'數位與實體融合',date:'05:10',dur:16,
+ desc:'數據開始流動。發光的資料流沿著走道奔馳，庫存曲線與表格網格漂浮在貨架之間——實體的倉庫與數位的報表，在光裡融為一體。五位 AI 同事各就各位，倉庫的日常，第一次自己運轉了起來。',
+ tags:['數據流','全息報表','自動運轉'],cov:95,
+ cam:{pos:[14,13,-30],look:[-4,12,-150],drift:[-10,3,-30]},
+ news:'📊 即時數據流接通：倉庫開始自主運轉'},
+{key:8,name:'黎明',title:'黎明 ‧ 夢的開始',date:'06:12',dur:16,
+ desc:'清晨六點十二分，晨光從天窗灑下，落在貨架與光流之間。他依然坐在那裡——但從今天起，他不再是一個人。這支團隊不會疲倦、不會遺忘。而夢，才剛剛開始。',
+ tags:['黎明 06:12','部門誕生'],cov:100,
+ cam:{pos:[0,24,84],look:[0,11,-90],drift:[0,4,-20]},
+ news:'🌅 AI Agent 部門正式誕生'},
+];
+
+// ============================================================
+//  幕引擎
+// ============================================================
+let phaseIdx=-1,phaseT=0,playing=true,speed=1,camMode='cine';
+const SPEEDS=[1,2,0.5];let speedIdx=0;
+let camFrom={pos:new THREE.Vector3(),look:new THREE.Vector3()};
+let camTo={pos:new THREE.Vector3(),look:new THREE.Vector3(),drift:new THREE.Vector3()};
+let camTweenT=1,curLook=new THREE.Vector3(0,8,10);
+// 環境補間目標
+let wallTgt=1,goodsTgt=0,holoTgt=0,flowTgt=0,dawnTgt=0,goldTgt=0,linkTgt=0;
+
+const skyTgt={bg:new THREE.Color(0x07141c),sunI:0,hemiI:0.55};
+function applyPhaseEnv(i){
+  wallTgt=(i>=6)?0:1;
+  goodsTgt=(i>=6)?1:0;
+  holoTgt=(i>=7)?1:0;
+  flowTgt=(i>=7)?0.85:0;
+  dawnTgt=(i>=8)?1:0;
+  goldTgt=(i>=5)?1:0;
+  linkTgt=(i>=5)?1:0;
+  if(i>=8){skyTgt.bg.set(0x2a2630);skyTgt.sunI=1.1;skyTgt.hemiI=0.8;}
+  else if(i>=6){skyTgt.bg.set(0x0a1822);skyTgt.sunI=0;skyTgt.hemiI=0.6;}
+  else{skyTgt.bg.set(0x07141c);skyTgt.sunI=0;skyTgt.hemiI=0.55;}
+  // Agent 甦醒狀態
+  AGENTS.forEach(ag=>{
+    const should=(i+0)>=ag.wake;
+    if(should&&!ag.awake){ag.awake=true;ag.matT=(i===ag.wake)?0:1;ag.grp.visible=true;}
+    if(!should&&ag.awake){ag.awake=false;ag.matT=0;ag.grp.visible=false;}
+    if(should&&i>ag.wake){ag.matT=1;ag.grp.visible=true;}
+  });
+}
+
+// ---------- UI ----------
+const tlPhasesEl=document.getElementById('tlPhases');
+PHASES.forEach((p,i)=>{
+  const d=document.createElement('div');
+  d.className='ph clickable';
+  d.innerHTML='<div class="dot"></div><div class="pname">'+(i+1)+'. '+p.name+'</div><div class="bar"><i></i></div>';
+  d.onclick=()=>{setPhase(i);};
+  tlPhasesEl.appendChild(d);
+});
+const agRowsEl=document.getElementById('agRows');
+AGENTS.forEach(ag=>{
+  const r=document.createElement('div');
+  r.className='agRow';r.id='agRow_'+ag.key;
+  r.innerHTML='<div class="agDot" style="background:'+ag.css+';color:'+ag.css+'"></div>'+
+    '<div><div class="agName">'+ag.n+'</div><div class="agDuty">'+ag.duty+'</div></div>'+
+    '<div class="agStat" id="agStat_'+ag.key+'">待命</div>';
+  agRowsEl.appendChild(r);
+});
+function updateTeamUI(i,cov){
+  AGENTS.forEach(ag=>{
+    const on=i>=ag.wake;
+    document.getElementById('agRow_'+ag.key).classList.toggle('on',on);
+    document.getElementById('agStat_'+ag.key).textContent=on?'✓ 上線':'待命';
+  });
+  document.getElementById('covBar').style.width=cov+'%';
+  document.getElementById('covNum').textContent=cov+'%';
+}
+let newsTimer=null;
+function showNews(txt){
+  const el=document.getElementById('newsFlash');
+  el.textContent=txt;el.classList.add('show');
+  clearTimeout(newsTimer);
+  newsTimer=setTimeout(()=>el.classList.remove('show'),5200);
+}
+function showWakeBanner(ag){
+  const b=document.getElementById('stratBanner');
+  const nm=document.getElementById('stratName');
+  nm.textContent=ag.n;
+  nm.style.color=ag.css;
+  document.getElementById('stratSub').textContent=ag.duty;
+  b.classList.remove('play');
+  void b.offsetWidth;
+  b.classList.add('play');
+}
+
+// ---------- 幕切換 ----------
+let pendingWake=null,pendingWakeT=0;
+function setPhase(i){
+  if(i<0)i=0;if(i>=PHASES.length)i=PHASES.length-1;
+  phaseIdx=i;phaseT=0;
+  const p=PHASES[i];
+  applyPhaseEnv(i);
+  updateTeamUI(i,p.cov);
+  document.getElementById('phaseTitle').textContent=p.title;
+  document.getElementById('phaseDate').textContent='時刻 '+p.date;
+  document.getElementById('evDate').textContent='時刻 '+p.date;
+  document.getElementById('evTitle').textContent=(i+1)+'｜'+p.title;
+  document.getElementById('evDesc').textContent=p.desc;
+  const tagsEl=document.getElementById('evTags');
+  tagsEl.innerHTML='';
+  p.tags.forEach(tg=>{
+    const t=document.createElement('span');t.className='tag';t.textContent=tg;
+    tagsEl.appendChild(t);
+  });
+  const card=document.getElementById('eventCard');
+  card.classList.remove('show');
+  setTimeout(()=>card.classList.add('show'),120);
+  [...tlPhasesEl.children].forEach((el,j)=>{
+    el.classList.toggle('active',j===i);
+    el.classList.toggle('done',j<i);
+    el.querySelector('.bar i').style.width=j<i?'100%':'0%';
+  });
+  pendingWake=(p.wake!==undefined)?AGENTS[p.wake]:null;
+  pendingWakeT=1.0;
+  if(p.news)setTimeout(()=>showNews(p.news),800);
+  musicPhase(i);
+  speakNarration(i);
+  if(camMode==='cine'){
+    camFrom.pos.copy(camera.position);
+    camFrom.look.copy(curLook);
+    camTo.pos.set(p.cam.pos[0],p.cam.pos[1],p.cam.pos[2]);
+    camTo.look.set(p.cam.look[0],p.cam.look[1],p.cam.look[2]);
+    camTo.drift=new THREE.Vector3(p.cam.drift[0],p.cam.drift[1],p.cam.drift[2]);
+    camTweenT=0;
+  }
+}
+
+// ---------- 點擊查詢 ----------
+const raycaster=new THREE.Raycaster();
+const mouseV=new THREE.Vector2();
+let downXY=null;
+canvas.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY];});
+canvas.addEventListener('pointerup',e=>{
+  if(!downXY)return;
+  const moved=Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1]);
+  downXY=null;
+  if(moved>6)return;
+  mouseV.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  raycaster.setFromCamera(mouseV,camera);
+  const hits=raycaster.intersectObjects(scene.children,true);
+  for(const h of hits){
+    let o=h.object;
+    while(o&&!(o.userData&&o.userData.site))o=o.parent;
+    if(o&&o.userData.site){
+      const s=o.userData.site;
+      showToast(e.clientX,e.clientY,'<b>'+s.label+'</b><br>'+s.desc);
+      return;
+    }
+  }
+});
+let toastTimer=null;
+function showToast(x,y,html){
+  const t=document.getElementById('toast');
+  t.innerHTML=html;
+  t.style.left=Math.min(x+14,innerWidth-280)+'px';
+  t.style.top=Math.min(y+10,innerHeight-120)+'px';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),3600);
+}
+
+// ---------- 控制列 ----------
+const btnPlay=document.getElementById('btnPlay');
+btnPlay.onclick=()=>{playing=!playing;btnPlay.textContent=playing?'⏸ 暫停':'▶ 播放';};
+document.getElementById('btnPrev').onclick=()=>setPhase(phaseIdx-1);
+document.getElementById('btnNext').onclick=()=>setPhase(phaseIdx+1);
+document.getElementById('btnReplay').onclick=()=>setPhase(0);
+const btnSpeed=document.getElementById('btnSpeed');
+btnSpeed.onclick=()=>{speedIdx=(speedIdx+1)%SPEEDS.length;speed=SPEEDS[speedIdx];btnSpeed.textContent='速度 ×'+speed;};
+const btnCam=document.getElementById('btnCam');
+function setCamMode(m){
+  camMode=m;
+  document.body.classList.toggle('cine',m==='cine');
+  btnCam.classList.toggle('on',m==='cine');
+  btnCam.textContent=m==='cine'?'🎥 電影運鏡':'🕹 自由視角';
+  if(m==='cine'){
+    const p=PHASES[Math.max(0,phaseIdx)];
+    camFrom.pos.copy(camera.position);camFrom.look.copy(controls.target);
+    curLook.copy(controls.target);
+    camTo.pos.set(p.cam.pos[0],p.cam.pos[1],p.cam.pos[2]);
+    camTo.look.set(p.cam.look[0],p.cam.look[1],p.cam.look[2]);
+    camTo.drift=new THREE.Vector3(p.cam.drift[0],p.cam.drift[1],p.cam.drift[2]);
+    camTweenT=0;
+  }
+}
+btnCam.onclick=()=>setCamMode(camMode==='cine'?'free':'cine');
+controls.addEventListener('start',()=>{if(camMode==='cine')setCamMode('free');});
+
+// ============================================================
+//  音樂（溫暖氛圍版）
+// ============================================================
+const Music={ctx:null,bus:null,master:null,timer:null,nextT:0,step:0,muted:false,vol:0.5,mood:null};
+const MOODS=[
+ {tempo:60, mel:.22,drum:0,minor:false,oct:0},   // 深夜獨白
+ {tempo:64, mel:.30,drum:0,minor:false,oct:0},   // 倉管
+ {tempo:66, mel:.34,drum:0,minor:false,oct:1},   // 採購
+ {tempo:68, mel:.38,drum:1,minor:false,oct:0},   // 生管
+ {tempo:70, mel:.40,drum:1,minor:false,oct:1},   // 品管
+ {tempo:74, mel:.46,drum:1,minor:false,oct:0},   // 主管
+ {tempo:72, mel:.36,drum:1,minor:false,oct:-1},  // 牆壁消融
+ {tempo:84, mel:.50,drum:2,minor:false,oct:0},   // 數據融合
+ {tempo:66, mel:.46,drum:1,minor:false,oct:1},   // 黎明
+];
+const SCALE_MAJ=[0,2,4,7,9],ROOT=146.83;
+function initAudio(){
+  if(Music.ctx)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  const ctx=Music.ctx=new AC();
+  Music.master=ctx.createGain();Music.master.gain.value=Music.vol;
+  Music.master.connect(ctx.destination);
+  Music.bus=ctx.createGain();Music.bus.connect(Music.master);
+  const dly=ctx.createDelay(1);dly.delayTime.value=0.42;
+  const fb=ctx.createGain();fb.gain.value=0.34;
+  const wet=ctx.createGain();wet.gain.value=0.36;
+  Music.bus.connect(dly);dly.connect(fb);fb.connect(dly);dly.connect(wet);wet.connect(Music.master);
+  Music.mood=MOODS[0];
+  Music.nextT=ctx.currentTime+0.15;
+  Music.timer=setInterval(musicScheduler,60);
+}
+function pluck(t,freq,vol){
+  const ctx=Music.ctx;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+2.2);
+  const o1=ctx.createOscillator();o1.type='sine';o1.frequency.value=freq;
+  const o2=ctx.createOscillator();o2.type='triangle';o2.frequency.value=freq*2.001;
+  const g2=ctx.createGain();g2.gain.value=0.22;
+  o1.connect(g);o2.connect(g2);g2.connect(g);
+  g.connect(Music.bus);
+  o1.start(t);o2.start(t);o1.stop(t+2.3);o2.stop(t+2.3);
+}
+function padNote(t,freq,dur,vol){
+  const ctx=Music.ctx;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol,t+dur*0.4);
+  g.gain.linearRampToValueAtTime(0,t+dur);
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=480;
+  const o1=ctx.createOscillator();o1.type='sawtooth';o1.frequency.value=freq;
+  const o2=ctx.createOscillator();o2.type='sawtooth';o2.frequency.value=freq*1.004;
+  o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(Music.bus);
+  o1.start(t);o2.start(t);o1.stop(t+dur+0.1);o2.stop(t+dur+0.1);
+}
+function softDrum(t,vol,pitch){
+  const ctx=Music.ctx;
+  const o=ctx.createOscillator();o.type='sine';
+  o.frequency.setValueAtTime(pitch||110,t);
+  o.frequency.exponentialRampToValueAtTime(40,t+0.3);
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(vol,t);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.45);
+  o.connect(g);g.connect(Music.master);
+  o.start(t);o.stop(t+0.5);
+}
+function chime(t,vol){
+  const ctx=Music.ctx;
+  [1,1.5,2,3].forEach((r,i)=>{
+    const o=ctx.createOscillator();o.type='sine';o.frequency.value=ROOT*4*r;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(vol/(i+1.4),t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+2.4-i*0.3);
+    o.connect(g);g.connect(Music.master);
+    o.start(t);o.stop(t+2.5);
+  });
+}
+function musicScheduler(){
+  const ctx=Music.ctx;if(!ctx)return;
+  if(ctx.state==='suspended'){ctx.resume();return;}
+  const m=Music.mood||MOODS[0];
+  const stepDur=60/m.tempo/4;
+  while(Music.nextT<ctx.currentTime+0.18){
+    const t=Music.nextT,s=Music.step;
+    if(s%2===0&&Math.random()<m.mel){
+      const deg=SCALE_MAJ[Math.floor(Math.random()*SCALE_MAJ.length)];
+      const oct=Math.floor(Math.random()*2)+1+(m.oct||0);
+      pluck(t,ROOT*Math.pow(2,deg/12)*Math.pow(2,oct),0.13);
+    }
+    if(s%16===0)padNote(t,ROOT/2,16*stepDur*1.1,0.06);
+    if(s%32===16)padNote(t,ROOT/2*Math.pow(2,7/12),16*stepDur,0.045);
+    if(m.drum>=1&&s%8===0)softDrum(t,0.3,110);
+    if(m.drum>=2&&s%8===4)softDrum(t,0.22,150);
+    Music.nextT+=stepDur;
+    Music.step++;
+  }
+}
+function musicPhase(i){
+  Music.mood=MOODS[i]||MOODS[0];
+  if(Music.ctx)chime(Music.ctx.currentTime,0.3);
+}
+function wakeHit(){
+  if(!Music.ctx)return;
+  const t=Music.ctx.currentTime;
+  chime(t,0.5);
+  softDrum(t,0.4,90);
+}
+const btnMute=document.getElementById('btnMute');
+btnMute.onclick=()=>{
+  if(!Music.ctx)initAudio();
+  Music.muted=!Music.muted;
+  updateMusicGain();
+  btnMute.textContent=Music.muted?'🔇 靜音':'🔊 音樂';
+};
+window.__audioState=()=>Music.ctx?Music.ctx.state:'none';
+
+// ============================================================
+//  旁白
+// ============================================================
+const NARRATION=[
+ '深夜十一點四十七分。辦公室只剩下他，和三台還亮著的螢幕。表格、便利貼、喝到一半的咖啡——這是他熟悉的戰場。但今晚，他要做一件不一樣的事：為自己，打造一支不會疲倦的團隊。',
+ '第一道光流，從螢幕中湧出，凝聚成藍色的人形。倉管 Agent 甦醒——它捧著發光的箱子。從此，每一筆庫存、每一個批號和效期，都有人時刻盯著。',
+ '第二位同事上線。溫暖的橘色光芒裡，採購 Agent 展開訂單卷軸——緊盯水位與交期，該下單的時候，它永遠不會忘記。',
+ '第三道光芒是綠色的。生管 Agent 轉動齒輪——產能、排程、工單，在它手中環環相扣。',
+ '第四位，是最謹慎的那一個。品管 Agent 舉起放大鏡，檢視每一個玻璃瓶——規格、檢驗、效期，一個都不放過。',
+ '最後，金色的光芒升起。主管 Agent 張開雙臂，光束把四位夥伴連成一體——分工，從此有了指揮。一支完整的 AI 部門，就此成形。',
+ '然後，牆壁開始消融。辦公室的邊界向後退去，一座無限延伸的倉庫在眼前展開——這，就是他們要接管的世界。',
+ '數據開始流動。實體的貨架與數位的報表，在光裡融為一體。五位 AI 同事各就各位，倉庫的日常，第一次，自己運轉了起來。',
+ '清晨六點十二分，晨光從天窗灑下。他依然坐在那裡，但他知道——從今天起，他不再是一個人。這支團隊不會疲倦、不會遺忘。而夢，才剛剛開始。'
+];
+const Narr={on:true,active:false,voice:null,pending:null,guard:null,supported:('speechSynthesis' in window)};
+function pickVoice(){
+  if(!Narr.supported)return;
+  const vs=speechSynthesis.getVoices();
+  Narr.voice=vs.find(v=>/zh[-_]TW/i.test(v.lang))
+    ||vs.find(v=>/zh[-_]HK/i.test(v.lang))
+    ||vs.find(v=>/^zh/i.test(v.lang))||null;
+}
+if(Narr.supported){pickVoice();speechSynthesis.onvoiceschanged=pickVoice;}
+function updateMusicGain(){
+  if(!Music.master)return;
+  const duck=(Narr.on&&Narr.active)?0.4:1;
+  Music.master.gain.value=Music.muted?0:Music.vol*duck;
+}
+function stopNarration(){
+  if(!Narr.supported)return;
+  clearTimeout(Narr.pending);clearTimeout(Narr.guard);
+  Narr.cur=null;          // 先作廢舊旁白，避免其 onend 誤清新旁白的鎖
+  speechSynthesis.cancel();
+  Narr.active=false;updateMusicGain();
+}
+function speakNarration(i){
+  if(!Narr.supported)return;
+  stopNarration();
+  if(!Narr.on)return;
+  const txt=NARRATION[i];
+  if(!txt)return;
+  Narr.active=true;updateMusicGain();
+  Narr.pending=setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(txt);
+    if(Narr.voice)u.voice=Narr.voice;
+    u.lang=Narr.voice?Narr.voice.lang:'zh-TW';
+    u.rate=1.0;u.pitch=1.0;u.volume=1;
+    Narr.cur=u;
+    u.onend=u.onerror=()=>{if(Narr.cur===u){Narr.active=false;updateMusicGain();}};
+    speechSynthesis.speak(u);
+  },700);
+  Narr.guard=setTimeout(()=>{Narr.active=false;updateMusicGain();},60000);
+}
+const btnNarr=document.getElementById('btnNarr');
+btnNarr.onclick=()=>{
+  Narr.on=!Narr.on;
+  btnNarr.classList.toggle('on',Narr.on);
+  btnNarr.textContent=Narr.on?'🗣 旁白':'🤐 旁白關';
+  if(!Narr.on)stopNarration();
+  else if(phaseIdx>=0)speakNarration(phaseIdx);
+};
+window.__narrState=()=>({supported:Narr.supported,on:Narr.on,active:Narr.active,
+  voice:Narr.voice?Narr.voice.name+'/'+Narr.voice.lang:null,
+  speaking:Narr.supported?speechSynthesis.speaking:false});
+window.__go=i=>setPhase(i);
+window.__state=()=>({phase:phaseIdx,cam:camera.position.toArray().map(v=>Math.round(v)),
+  agents:AGENTS.map(a=>({n:a.key,vis:a.grp.visible,matT:+a.matT.toFixed(2),op:+a.mats[0].opacity.toFixed(2),
+    pos:[a.grp.position.x,+a.grp.position.y.toFixed(1),a.grp.position.z]})),
+  wall:+wallCur.toFixed(2)});
+
+// ---------- 開始 ----------
+document.getElementById('btnStart').onclick=()=>{
+  document.getElementById('intro').classList.add('hide');
+  document.body.classList.add('cine');
+  initAudio();
+  setPhase(0);
+};
+
+// ---------- 主迴圈 ----------
+const clock=new THREE.Clock();
+let wallCur=1,goodsCur=0,holoCur=0,flowCur=0,dawnCur=0,goldCur=0,linkCur=0;
+const goodsOn=new THREE.Color(0x46e0ff),goodsOff=new THREE.Color(0x10262e);
+const stripOn=new THREE.Color(0x3ad0c0),stripOff=new THREE.Color(0x0a2a30);
+function frame(){
+  const dt=Math.min(clock.getDelta(),0.1)*speed;
+  const tNow=clock.elapsedTime;
+  if(phaseIdx>=0&&playing){
+    phaseT+=dt;
+    const p=PHASES[phaseIdx];
+    const el=tlPhasesEl.children[phaseIdx];
+    if(el)el.querySelector('.bar i').style.width=Math.min(100,phaseT/p.dur*100)+'%';
+    if(phaseT>=p.dur&&!(Narr.on&&Narr.active)){
+      if(phaseIdx<PHASES.length-1)setPhase(phaseIdx+1);
+      else{playing=false;btnPlay.textContent='▶ 播放';}
+    }
+  }
+  // 喚醒事件（橫幅＋光環＋光流）
+  if(pendingWake){
+    pendingWakeT-=dt;
+    if(pendingWakeT<=0){
+      showWakeBanner(pendingWake);
+      triggerWakeRing(pendingWake.pos[0],pendingWake.pos[1],pendingWake.col);
+      wakeHit();
+      pendingWake.streaming=5;  // 光流持續秒數
+      pendingWake=null;
+    }
+  }
+  // Agent 物化與光流
+  AGENTS.forEach(ag=>{
+    if(!ag.awake)return;
+    if(ag.matT<1){
+      ag.matT=Math.min(1,ag.matT+dt/2.4);
+      const e=smooth01(ag.matT);
+      ag.grp.scale.setScalar(0.25+0.75*e);
+      ag.mats[0].opacity=0.5*e;
+      ag.mats[1].opacity=0.13*e;
+    }
+    if(ag.streaming>0){
+      ag.streaming-=dt;
+      for(let k=0;k<3;k++)spawnStream({x:ag.pos[0],z:ag.pos[1]},ag.col);
+    }
+    // 漂浮
+    ag.grp.position.y=0.5+0.45*Math.sin(tNow*1.6+ag.pos[0]);
+    if(ag.propMesh){
+      if(ag.prop==='gear')ag.propMesh.rotation.z+=dt*1.4;
+      else ag.propMesh.rotation.y+=dt*0.8;
+    }
+  });
+  // 指揮的手：喚醒幕舉起
+  const conduct=(phaseIdx>=1&&phaseIdx<=5);
+  const armTgt=conduct?-0.7:-2.4;
+  armMesh.rotation.z+=(armTgt-armMesh.rotation.z)*dt*2;
+  // 環境補間
+  wallCur+=(wallTgt-wallCur)*dt*0.8;
+  goodsCur+=(goodsTgt-goodsCur)*dt*0.7;
+  holoCur+=(holoTgt-holoCur)*dt*0.8;
+  flowCur+=(flowTgt-flowCur)*dt*0.8;
+  dawnCur+=(dawnTgt-dawnCur)*dt*0.5;
+  goldCur+=(goldTgt-goldCur)*dt*1.2;
+  linkCur+=(linkTgt-linkCur)*dt*1.2;
+  wallMats.forEach(m=>{m.opacity=wallCur;});
+  goodsMat.color.copy(goodsOff).lerp(goodsOn,goodsCur*(0.7+0.3*Math.sin(tNow*2)));
+  aisleStrips.forEach(s=>s.material.color.copy(stripOff).lerp(stripOn,goodsCur));
+  holoPlanes.forEach((m,i)=>{
+    m.material.opacity=holoCur*0.55;
+    m.position.y+=Math.sin(tNow*0.8+i)*0.008;
+    m.rotation.y+=dt*0.05;
+  });
+  flMat.opacity=flowCur;
+  skylights.forEach((c,i)=>{c.material.opacity=dawnCur*(0.16+0.05*Math.sin(tNow*1.5+i));});
+  dawnSun.intensity+=(skyTgt.sunI*dawnCur-dawnSun.intensity)*dt*0.8;
+  goldLight.intensity=goldCur*(1.6+0.4*Math.sin(tNow*3));
+  scene.background.lerp(skyTgt.bg,dt*0.5);
+  scene.fog.color.copy(scene.background);
+  hemi.intensity+=(skyTgt.hemiI-hemi.intensity)*dt*0.5;
+  monLight.intensity=1.8+0.45*Math.sin(tNow*7)+0.2*Math.sin(tNow*13);
+  // 主管連結光束
+  if(linkCur>0.01){
+    const mgr=AGENTS[4];
+    for(let k=0;k<4;k++){
+      const a=AGENTS[k];
+      linkLines.pos[k*6]=mgr.pos[0];linkLines.pos[k*6+1]=mgr.grp.position.y+8;linkLines.pos[k*6+2]=mgr.pos[1];
+      linkLines.pos[k*6+3]=a.pos[0];linkLines.pos[k*6+4]=a.grp.position.y+6;linkLines.pos[k*6+5]=a.pos[1];
+    }
+    linkLines.geo.attributes.position.needsUpdate=true;
+  }
+  linkLines.l.material.opacity=linkCur*(0.4+0.2*Math.sin(tNow*4));
+  // 鏡頭
+  if(phaseIdx>=0&&camMode==='cine'){
+    camTweenT=Math.min(1,camTweenT+dt/3.4);
+    const e=smooth01(camTweenT);
+    const p=PHASES[phaseIdx];
+    const prog=Math.min(1,phaseT/p.dur);
+    const _t=new THREE.Vector3().copy(camTo.pos).addScaledVector(camTo.drift,prog);
+    camera.position.lerpVectors(camFrom.pos,_t,e);
+    curLook.lerpVectors(camFrom.look,camTo.look,e);
+    camera.lookAt(curLook);
+    controls.target.copy(curLook);
+  }else{
+    controls.update();
+    curLook.copy(controls.target);
+  }
+  updateStreams(dt);
+  updateWakeRing(dt);
+  updateFlow(dt);
+  renderer.render(scene,camera);
+}
+renderer.setAnimationLoop(frame);
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+// 開場前環境
+applyPhaseEnv(0);
+updateTeamUI(-1,0);
+
+}catch(err){fatal('初始化錯誤：'+err.message+'<br><pre style="font-size:11px;white-space:pre-wrap">'+(err.stack||'')+'</pre>');console.error(err);}
+}
+</script>
+</body>
+</html>
