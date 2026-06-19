@@ -123,6 +123,30 @@
 
   #errBox{position:fixed;inset:30% 20%;z-index:200;background:#2a0f0f;border:1px solid #e04848;border-radius:8px;
     padding:24px;display:none;font-size:14px;line-height:1.8;}
+
+  /* ===== 結局成軍卡 ===== */
+  #epilogue{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:80;
+    width:min(560px,86vw);background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:24px 28px 22px;backdrop-filter:blur(6px);text-align:center;opacity:0;pointer-events:none;
+    transition:opacity 1s ease,transform 1s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 60px rgba(255,180,92,.2);}
+  #epilogue.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;}
+  #epilogue .epTop{font-size:12px;color:var(--teal);letter-spacing:.5em;text-indent:.5em;}
+  #epilogue .epH{font-size:26px;font-weight:700;color:#ffe9cf;letter-spacing:.07em;margin:6px 0 4px;text-shadow:0 0 24px rgba(255,180,92,.4);}
+  #epilogue .epSub{font-size:13px;color:#9fb8b4;letter-spacing:.05em;margin-bottom:16px;line-height:1.7;}
+  #epilogue .epGrid{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;text-align:left;}
+  #epilogue .epRow{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:6px;
+    background:rgba(255,255,255,.04);border-left:3px solid;}
+  #epilogue .epRow .epDot{width:11px;height:11px;border-radius:50%;flex:none;box-shadow:0 0 8px currentColor;}
+  #epilogue .epRow .epN{font-size:14px;font-weight:700;color:#fff;}
+  #epilogue .epRow .epD{font-size:11.5px;color:#8fa8a4;}
+  #epilogue .epRow .epOk{margin-left:auto;font-size:12px;color:#7ae8c8;letter-spacing:.08em;}
+  #epilogue .epCov{font-size:13px;color:#cfe2dc;margin-bottom:16px;letter-spacing:.04em;}
+  #epilogue .epCov b{color:var(--acc);font-size:20px;vertical-align:-1px;}
+  #epilogue .epBtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+  #epilogue .epBtns button{font-family:inherit;cursor:pointer;border-radius:5px;padding:9px 22px;font-size:14px;letter-spacing:.1em;}
+  #epilogue .epBtns .epPrimary{color:#1f1206;background:linear-gradient(180deg,#ffcf8a,#e09340);border:1px solid #ffe2b0;font-weight:700;}
+  #epilogue .epBtns .epGhost{color:#e8eef0;background:var(--panel);border:1px solid var(--line);}
+  #epilogue .epBtns button:hover{filter:brightness(1.08);}
   @media (max-width:900px){
     #teamPanel{width:200px;transform:scale(.85);transform-origin:top right;}
     #eventCard{width:280px;}
@@ -148,7 +172,7 @@
     <span><i style="background:#ffd35c"></i>主管 Agent</span>
   </div>
   <button id="btnStart">開 始 播 放</button>
-  <div class="hint">滑鼠拖曳旋轉視角｜滾輪縮放｜右鍵平移｜點擊 AI 同事與場景物件可查看說明｜下方時間軸可跳轉<br>🎵 含合成配樂與中文旁白，可用「音樂」「旁白」鈕開關</div>
+  <div class="hint">滑鼠拖曳旋轉視角｜滾輪縮放｜右鍵平移｜點擊 AI 同事與場景物件可查看說明｜下方時間軸可跳轉<br>⌨️ 鍵盤：← → 切換幕｜空白鍵 播放／暫停｜R 重播｜M 音樂｜N 旁白｜C 鏡頭<br>🎵 含合成配樂與中文旁白，可用「音樂」「旁白」鈕開關</div>
 </div>
 
 <div class="hud" id="topbar">
@@ -210,6 +234,18 @@
 
 <div id="toast"></div>
 <div id="errBox"></div>
+
+<div id="epilogue">
+  <div class="epTop">A G E N T ‧ G E N E S I S</div>
+  <div class="epH">AI Agent 供應鏈部門 ‧ 正式成軍</div>
+  <div class="epSub">清晨 06:12 — 五位 AI 同事各就各位。從今天起，他不再是一個人。</div>
+  <div class="epGrid" id="epGrid"></div>
+  <div class="epCov">日常作業自動化覆蓋率　<b>100%</b></div>
+  <div class="epBtns">
+    <button class="epPrimary" id="epReplay">↻ 重新播放</button>
+    <button class="epGhost" id="epExplore">🕹 自由探索場景</button>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -759,6 +795,21 @@ AGENTS.forEach(ag=>{
     '<div class="agStat" id="agStat_'+ag.key+'">待命</div>';
   agRowsEl.appendChild(r);
 });
+// 結局成軍卡
+const epGridEl=document.getElementById('epGrid');
+AGENTS.forEach(ag=>{
+  const r=document.createElement('div');
+  r.className='epRow';r.style.borderLeftColor=ag.css;
+  r.innerHTML='<span class="epDot" style="background:'+ag.css+';color:'+ag.css+'"></span>'+
+    '<span class="epN">'+ag.n+'</span><span class="epD">'+ag.duty+'</span>'+
+    '<span class="epOk">✓ 上線</span>';
+  epGridEl.appendChild(r);
+});
+const epEl=document.getElementById('epilogue');
+function showEpilogue(){epEl.classList.add('show');}
+function hideEpilogue(){epEl.classList.remove('show');}
+document.getElementById('epReplay').onclick=()=>{hideEpilogue();setPhase(0);};
+document.getElementById('epExplore').onclick=()=>{hideEpilogue();setCamMode('free');};
 function updateTeamUI(i,cov){
   AGENTS.forEach(ag=>{
     const on=i>=ag.wake;
@@ -815,6 +866,8 @@ function setPhase(i){
   });
   pendingWake=(p.wake!==undefined)?AGENTS[p.wake]:null;
   pendingWakeT=1.0;
+  if(i===PHASES.length-1){setTimeout(()=>{if(phaseIdx===PHASES.length-1)showEpilogue();},6000);}
+  else hideEpilogue();
   if(p.news)setTimeout(()=>showNews(p.news),800);
   musicPhase(i);
   speakNarration(i);
@@ -1200,6 +1253,24 @@ addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
+});
+
+// ---------- 鍵盤快捷鍵 ----------
+addEventListener('keydown',e=>{
+  // 開場尚未結束：空白／Enter 即開始播放
+  if(!document.getElementById('intro').classList.contains('hide')){
+    if(e.code==='Space'||e.code==='Enter'){document.getElementById('btnStart').click();e.preventDefault();}
+    return;
+  }
+  switch(e.code){
+    case 'ArrowRight':setPhase(phaseIdx+1);e.preventDefault();break;
+    case 'ArrowLeft':setPhase(phaseIdx-1);e.preventDefault();break;
+    case 'Space':if(e.target.tagName!=='BUTTON'){btnPlay.click();e.preventDefault();}break;
+    case 'KeyR':setPhase(0);break;
+    case 'KeyM':btnMute.click();break;
+    case 'KeyN':btnNarr.click();break;
+    case 'KeyC':btnCam.click();break;
+  }
 });
 
 // 開場前環境
